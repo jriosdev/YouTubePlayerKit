@@ -105,7 +105,7 @@
     <span class="progress" id="progress"></span>
     <button id="hintBtn">💡 Hint</button>
   </div>
-  <p class="how">👆 Drag across letters (sideways, down or diagonal) to select a word.</p>
+  <p class="how">👆 Drag across letters (left to right or top to bottom) to select a word.</p>
 </div>
 
 <div id="win">
@@ -126,7 +126,7 @@
   if (params.get("msg")) MESSAGE = params.get("msg");
 
   const COLORS = ["#ff6fa5", "#a66cff", "#3fc1ff", "#2ed3a0", "#ffa62b", "#ff5e5e", "#7c83fd", "#e056fd"];
-  const DIRS = [[0, 1], [1, 0], [1, 1], [-1, 1]]; // right, down, diagonal down, diagonal up
+  const DIRS = [[0, 1], [1, 0]]; // right (horizontal), down (vertical)
 
   const gridEl = document.getElementById("grid");
   const wordsEl = document.getElementById("words");
@@ -215,7 +215,7 @@
 
   function linePath(a, b) {
     let dr = b[0] - a[0], dc = b[1] - a[1];
-    if (!(dr === 0 || dc === 0 || Math.abs(dr) === Math.abs(dc))) return null;
+    if (!(dr === 0 || dc === 0)) return null; // straight across or straight down only
     const len = Math.max(Math.abs(dr), Math.abs(dc));
     const sr = Math.sign(dr), sc = Math.sign(dc);
     const path = [];
