@@ -120,7 +120,7 @@
 
 <script>
   // ✏️ CHANGE YOUR MESSAGE HERE (or open the file with ?msg=Your%20Message)
-  let MESSAGE = "Happy birthday my dear copy";
+  let MESSAGE = "Happy birthday my dear copy Vava Susu Sukru Manni";
 
   const params = new URLSearchParams(location.search);
   if (params.get("msg")) MESSAGE = params.get("msg");
@@ -144,11 +144,15 @@
   }
 
   function buildPuzzle() {
-    for (let attempt = 0; attempt < 50; attempt++) {
-      letters = Array.from({ length: size }, () => Array(size).fill(""));
-      placements = {};
-      const order = [...words].sort((a, b) => b.length - a.length);
-      if (order.every(placeWord)) break;
+    // Try the smallest grid first; grow it by one only if the words don't fit
+    for (let placed = false; !placed; size++) {
+      for (let attempt = 0; attempt < 50 && !placed; attempt++) {
+        letters = Array.from({ length: size }, () => Array(size).fill(""));
+        placements = {};
+        const order = [...words].sort((a, b) => b.length - a.length);
+        placed = order.every(placeWord);
+      }
+      if (placed) break;
     }
     const abc = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
     for (let r = 0; r < size; r++)
