@@ -33,7 +33,7 @@
     border-radius: 24px;
     padding: 16px;
     box-shadow: 0 12px 30px rgba(120, 60, 160, .25);
-    width: min(520px, 100%);
+    width: min(400px, 100%);
   }
 
   .words { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 14px; }
@@ -120,7 +120,7 @@
 
 <script>
   // ✏️ CHANGE YOUR MESSAGE HERE (or open the file with ?msg=Your%20Message)
-  let MESSAGE = "Happy Birthday My Dear";
+  let MESSAGE = "Happy birthday my dear copy";
 
   const params = new URLSearchParams(location.search);
   if (params.get("msg")) MESSAGE = params.get("msg");
@@ -137,7 +137,7 @@
 
   function newGame() {
     words = [...new Set(MESSAGE.toUpperCase().split(/\s+/).map(w => w.replace(/[^A-Z]/g, "")).filter(Boolean))];
-    size = Math.max(8, Math.max(...words.map(w => w.length)) + 1);
+    size = Math.max(6, Math.max(...words.map(w => w.length)));
     found = new Set();
     buildPuzzle();
     render();
