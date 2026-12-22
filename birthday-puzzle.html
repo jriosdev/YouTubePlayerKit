@@ -88,8 +88,24 @@
   .big-emoji { font-size: 3.5rem; animation: bounce 1s ease infinite; }
   @keyframes bounce { 50% { transform: translateY(-10px); } }
   .message { font-size: clamp(1.8rem, 7vw, 2.8rem); font-weight: 900; margin: 12px 0 18px; line-height: 1.2; }
+  .message { min-height: 3.6em; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; }
   .message span { display: inline-block; animation: rise .5s ease backwards; }
+  /* A different letter animation for each popup message */
+  .message.a-rise span { animation-name: rise; }
+  .message.a-spin span { animation-name: spin; animation-duration: .7s; }
+  .message.a-drop span { animation-name: drop; animation-duration: .7s; animation-timing-function: cubic-bezier(.3,1.6,.5,1); }
+  .message.a-zoom span { animation-name: zoomIn; animation-duration: .6s; }
+  .message.a-swing span { animation-name: swing; animation-duration: .8s; }
   @keyframes rise { from { transform: translateY(30px) scale(.5); opacity: 0; } }
+  @keyframes spin { from { transform: rotate(-360deg) scale(0); opacity: 0; } }
+  @keyframes drop { from { transform: translateY(-120px); opacity: 0; } }
+  @keyframes zoomIn { 0% { transform: scale(3); opacity: 0; } 70% { transform: scale(.85); } }
+  @keyframes swing { 0% { transform: rotate(60deg) translateX(-40px); opacity: 0; } 60% { transform: rotate(-15deg); } }
+  .big-emoji.change { animation: emojiPop .5s ease, bounce 1s ease .5s infinite; }
+  @keyframes emojiPop { from { transform: scale(0) rotate(-90deg); } }
+  .dots { display: flex; gap: 8px; justify-content: center; margin-bottom: 16px; }
+  .dots i { width: 10px; height: 10px; border-radius: 50%; background: #e6d3f3; transition: all .3s; }
+  .dots i.on { background: #ff6fa5; transform: scale(1.4); }
   canvas#confetti { position: fixed; inset: 0; pointer-events: none; z-index: 11; }
 </style>
 </head>
@@ -110,8 +126,9 @@
 
 <div id="win">
   <div class="win-box">
-    <div class="big-emoji">🎂</div>
+    <div class="big-emoji" id="winEmoji">🎂</div>
     <div class="message" id="message"></div>
+    <div class="dots" id="dots"></div>
     <div style="font-size:1.6rem;margin-bottom:18px">🎉💖🎁🥳🌸</div>
     <button id="againBtn">Play again</button>
   </div>
@@ -287,33 +304,65 @@
   });
 
   // ---- Celebration ----
-  function celebrate() {
+  // ✏️ The success popup shows these one after another, each with its own animation
+  const POPUP_MESSAGES = [
+    { text: "Happy birthday my dear Sukrumanni", emoji: "🎂" },
+    { text: "Happy Birthday Mycopy", emoji: "🎁" },
+    { text: "Happy Birthday my Vava", emoji: "🎈" },
+    { text: "Happy Birthday my Su Su", emoji: "💖" },
+  ];
+  const ANIMATIONS = ["a-rise", "a-spin", "a-drop", "a-zoom", "a-swing"];
+  const SHOW_EACH_MS = 4000;
+  let popupTimer = null, popupIndex = 0;
+
+  function showPopupMessage() {
+    const { text, emoji } = POPUP_MESSAGES[popupIndex];
     const msgEl = document.getElementById("message");
     msgEl.innerHTML = "";
+    msgEl.className = "message " + ANIMATIONS[popupIndex % ANIMATIONS.length];
     let i = 0;
-    MESSAGE.split(" ").forEach((w, wi) => {
+    const colorShift = popupIndex * 2;
+    text.split(" ").forEach(w => {
       const wordSpan = document.createElement("div");
       [...w].forEach(ch => {
         const s = document.createElement("span");
         s.textContent = ch;
-        s.style.color = COLORS[i % COLORS.length];
-        s.style.animationDelay = (i++ * 0.07) + "s";
+        s.style.color = COLORS[(i + colorShift) % COLORS.length];
+        s.style.animationDelay = (i++ * 0.06) + "s";
         wordSpan.appendChild(s);
       });
       wordSpan.style.display = "inline-block";
       wordSpan.style.margin = "0 .25em";
       msgEl.appendChild(wordSpan);
     });
-    document.getElementById("win").classList.add("show");
+
+    const emojiEl = document.getElementById("winEmoji");
+    emojiEl.textContent = emoji;
+    emojiEl.classList.remove("change"); void emojiEl.offsetWidth; emojiEl.classList.add("change");
+
+    document.querySelectorAll("#dots i").forEach((d, k) => d.classList.toggle("on", k === popupIndex));
     confetti();
+    popupIndex = (popupIndex + 1) % POPUP_MESSAGES.length;
+  }
+
+  function celebrate() {
+    document.getElementById("dots").innerHTML = POPUP_MESSAGES.map(() => "<i></i>").join("");
+    popupIndex = 0;
+    document.getElementById("win").classList.add("show");
+    showPopupMessage();
+    clearInterval(popupTimer);
+    popupTimer = setInterval(showPopupMessage, SHOW_EACH_MS);
   }
 
   document.getElementById("againBtn").addEventListener("click", () => {
+    clearInterval(popupTimer);
     document.getElementById("win").classList.remove("show");
     newGame();
   });
 
+  let confettiRun = 0;
   function confetti() {
+    const run = ++confettiRun; // a new burst replaces the previous one
     const cv = document.getElementById("confetti"), ctx = cv.getContext("2d");
     cv.width = innerWidth; cv.height = innerHeight;
     const pieces = Array.from({ length: 180 }, () => ({
@@ -325,6 +374,7 @@
     }));
     const end = Date.now() + 5000;
     (function frame() {
+      if (run !== confettiRun) return;
       ctx.clearRect(0, 0, cv.width, cv.height);
       pieces.forEach(p => {
         p.x += p.vx; p.y += p.vy; p.rot += p.vr;
